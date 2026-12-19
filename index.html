@@ -49,3 +49,73 @@
 <script type="module" src="main.js"></script>
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d24">
+<title>The Magical Birthday Museum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="loading">
+  <h1>✨ The Magical Birthday Museum ✨</h1>
+  <p class="small">Gathering stars, candles and snowflakes…</p>
+  <div class="bar"><i id="lb"></i></div>
+</div>
+
+<div id="welcome" class="screen hidden">
+  <p class="small">A special adventure awaits you...</p>
+  <h1>Welcome, <span id="wn">Praveenaa</span>!</h1>
+  <p class="big">Tonight, the stars have gathered to celebrate someone extraordinary. Are you ready to discover your birthday surprises?</p>
+  <p id="cd" class="small"></p>
+  <p id="fool" class="small"></p>
+  <button id="enter">✨ Enter My Magical World</button>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="prog"></div>
+  <div id="ctl">
+    <button id="hintBtn" title="Hint">💡</button>
+    <button id="playBtn" title="Music on/off">🎵</button>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.5" title="Volume">
+    <button id="fxBtn" title="Glow effect on/off">✨</button>
+    <button id="resetBtn" title="Reset progress">↺</button>
+  </div>
+  <div id="guide">Drag to look • WASD / joystick / tap the ground to walk • tap glowing doors, the dog 🐶 and the boat 🚤</div>
+  <div id="joy"><i></i></div>
+</div>
+
+<div id="panel" class="hidden"></div>
+<div id="msg"></div>
+<div id="fade"></div>
+<div id="black"></div>
+
+<div id="cel" class="hidden">
+  <h1 id="title" class="hidden">HAPPY BIRTHDAY!</h1>
+  <p id="fm"></p>
+  <button id="micBtn" class="hidden">🎤 Blow the candles (or tap the cake)</button>
+  <div id="celbtn" class="hidden">
+    <button id="gift">🎁 Gift Moment</button>
+    <button id="replay">✨ Replay the magic</button>
+    <button id="back">🏰 Back to the castle</button>
+  </div>
+</div>
+
+<noscript><p style="padding:20px">Please enable JavaScript to enter the magical world ✨</p></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
