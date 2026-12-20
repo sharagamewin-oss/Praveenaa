@@ -62,6 +62,7 @@
       <div class="loader-sub" id="loader-for"></div>
       <div class="bar"><div id="loader-bar"></div></div>
       <div id="loader-text">Waking the stars…</div>
+      <pre id="diag" style="display:none;text-align:left;white-space:pre-wrap;font-size:.78rem;line-height:1.4;color:#ffd9a0;margin-top:1rem;max-height:40vh;overflow:auto"></pre>
       <button id="begin-btn" class="gold-btn hidden" type="button"></button>
     </div>
   </div>
@@ -74,6 +75,43 @@
   </div>
 
   <noscript><p style="color:#fff;padding:2rem">Please enable JavaScript to see this birthday surprise.</p></noscript>
+
+  <!-- DIAGNOSTICS (classic script, runs even if the modules fail). Safe to delete once everything works. -->
+  <script>
+    (function () {
+      var diag = document.getElementById('diag');
+      function show(msg) { diag.style.display = 'block'; diag.textContent += msg + '\n'; }
+      window.addEventListener('error', function (e) {
+        show('JS error: ' + (e.message || 'unknown') + (e.filename ? '\n   in ' + e.filename + ':' + e.lineno : ''));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        show('Promise error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+
+      var files = [
+        'config.js', 'js/main.js', 'js/engine.js', 'js/storage.js', 'js/audio.js', 'js/ui.js', 'js/world.js',
+        'js/cinematic.js', 'js/utils.js', 'js/path.js', 'js/sky.js', 'js/lake.js', 'js/scenery.js', 'js/castle.js',
+        'js/props.js', 'js/boat.js', 'js/character.js', 'js/dog.js', 'js/particles.js'
+      ];
+      // If the loader has not moved after 8 seconds, check every file and report problems.
+      setTimeout(function () {
+        var txt = document.getElementById('loader-text').textContent;
+        if (txt.indexOf('Waking the stars') !== 0) return;   // it is working, nothing to report
+        show('Still stuck after 8 seconds. Checking files...');
+        var bad = 0, done = 0;
+        files.forEach(function (f) {
+          fetch(f, { cache: 'no-store' }).then(function (r) {
+            if (!r.ok) { bad++; show('MISSING (' + r.status + '): ' + f); }
+          }).catch(function () { bad++; show('FAILED to load: ' + f); })
+            .then(function () {
+              if (++done === files.length) show(bad ? 'Fix the file(s) above (name, folder, capital letters).' : 'All files found. Press F12 > Console and send me the red error text.');
+            });
+        });
+        fetch('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', { method: 'HEAD' })
+          .catch(function () { show('Cannot reach the Three.js CDN (jsdelivr). Check your internet, ad-blocker or VPN.'); });
+      }, 8000);
+    })();
+  </script>
 
   <script type="module" src="js/main.js"></script>
 </body>
