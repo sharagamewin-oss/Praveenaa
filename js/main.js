@@ -6,6 +6,7 @@ import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
 import { buildWorld } from './world.js';
 import { createCinematic } from './cinematic.js';
+import { createVillage } from './village.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,12 +54,18 @@ async function boot() {
 
   const cinematic = createCinematic({
     config: CONFIG, world, engine, ui, audio, store,
-    onEnterWorld: () => window.dispatchEvent(new CustomEvent('praveenaa:enter-world'))   // Phase 2 listens to this
+    onEnterWorld: () => window.dispatchEvent(new CustomEvent('praveenaa:enter-world'))
   });
   ui.onEnter(() => cinematic.enter());
   ui.onSkip(() => cinematic.skip());
   window.addEventListener('keydown', (e) => { if (e.key === 's' || e.key === 'S') cinematic.skip(); });
   cinematic.prime();
+
+  // ---- Phase 2: walking mode (castle grounds, character, dog) ----
+  let village = null, mode = 'cinematic';
+  try { village = createVillage({ engine, world, config: CONFIG, audio, ui }); }
+  catch (err) { console.error('Village failed to build:', err); }
+  window.addEventListener('praveenaa:enter-world', () => { if (village) { mode = 'village'; village.start(); } });
 
   // ---- main loop (paused when the tab is hidden) ----
   let last = performance.now(), elapsed = 0, raf = 0;
@@ -66,7 +73,7 @@ async function boot() {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now; elapsed += dt;
-    focus.copy(cinematic.update(dt));
+    focus.copy(mode === 'village' ? village.update(dt, elapsed) : cinematic.update(dt));
     world.update(elapsed, dt, focus);
     engine.render(dt);
   }
@@ -78,7 +85,10 @@ async function boot() {
 
   // ---- start ----
   ui.setProgress(1, 'Ready ✨');
-  const go = () => { ui.hideLoader(); cinematic.start(); };
+  const go = () => {
+    ui.hideLoader(); cinematic.start();
+    if (params.get('walk') === '1') { cinematic.skip(); setTimeout(() => cinematic.enter(), 1500); }   // testing shortcut
+  };
   if (CONFIG.cinematic.startMode === 'begin') {
     ui.showBegin(() => { audio.startMusic(); go(); });
   } else {
