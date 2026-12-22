@@ -7,6 +7,7 @@ import { createUI } from './ui.js';
 import { buildWorld } from './world.js';
 import { createCinematic } from './cinematic.js';
 import { createVillage } from './village.js';
+import { createMuseum } from './museum.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -62,10 +63,27 @@ async function boot() {
   cinematic.prime();
 
   // ---- Phase 2: walking mode (castle grounds, character, dog) ----
-  let village = null, mode = 'cinematic';
+  let village = null, museum = null, mode = 'cinematic';
   try { village = createVillage({ engine, world, config: CONFIG, audio, ui }); }
   catch (err) { console.error('Village failed to build:', err); }
   window.addEventListener('praveenaa:enter-world', () => { if (village) { mode = 'village'; village.start(); } });
+
+  // ---- Phase 3: the museum inside the castle ----
+  try {
+    museum = createMuseum({
+      engine, world, config: CONFIG, audio, ui, store,
+      onLeave: () => { mode = 'village'; if (village) village.resume(); }       // she walks back out of the gate
+    });
+  } catch (err) { console.error('Museum failed to build:', err); }
+
+  let testRoom = params.get('room');                                             // ?room=gallery or ?room=letter (testing)
+  window.addEventListener('praveenaa:enter-castle', () => {
+    if (!village || mode === 'museum') return;
+    if (!museum) { ui.toast('The museum could not open. Please reload 💙', 5000); village.resume(); return; }
+    mode = 'museum'; village.suspend();
+    const r = testRoom; testRoom = null;
+    museum.enter(r || undefined);
+  });
 
   // ---- main loop (paused when the tab is hidden) ----
   let last = performance.now(), elapsed = 0, raf = 0;
@@ -73,7 +91,7 @@ async function boot() {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now; elapsed += dt;
-    focus.copy(mode === 'village' ? village.update(dt, elapsed) : cinematic.update(dt));
+    focus.copy(mode === 'museum' ? museum.update(dt, elapsed) : mode === 'village' ? village.update(dt, elapsed) : cinematic.update(dt));
     world.update(elapsed, dt, focus);
     engine.render(dt);
   }
@@ -87,7 +105,11 @@ async function boot() {
   ui.setProgress(1, 'Ready ✨');
   const go = () => {
     ui.hideLoader(); cinematic.start();
-    if (params.get('walk') === '1') { cinematic.skip(); setTimeout(() => cinematic.enter(), 1500); }   // testing shortcut
+    const toHall = params.get('hall') === '1' || !!params.get('room');
+    if (params.get('walk') === '1' || toHall) {                                  // testing shortcuts
+      cinematic.skip(); setTimeout(() => cinematic.enter(), 1500);
+      if (toHall) setTimeout(() => window.dispatchEvent(new CustomEvent('praveenaa:enter-castle')), 4500);
+    }
   };
   if (CONFIG.cinematic.startMode === 'begin') {
     ui.showBegin(() => { audio.startMusic(); go(); });
