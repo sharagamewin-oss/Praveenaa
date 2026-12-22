@@ -210,8 +210,41 @@ export function createVillage({ engine, world, config, audio, ui }) {
     hero.userData.cloak.rotation.x = 0.18 * sp;
 
     // --- the dog follows ---
+      // --- the dog follows ---
     const dx = P.x - D.x, dz = P.z - D.z, dist = Math.hypot(dx, dz);
     let dsp = 0;
     if (dist > 14) { D.x = P.x + Math.sin(P.yaw) * 1.6; D.z = P.z + Math.cos(P.yaw) * 1.6; if (blocked(D.x, D.z)) { D.x = P.x; D.z = P.z; } }
     else if (dist > 2.7) {
-      const ex = P.x + Math.sin(P.yaw) * 1.5 - D.x,
+      const ex = P.x + Math.sin(P.yaw) * 1.5 - D.x, ez = P.z + Math.cos(P.yaw) * 1.5 - D.z, ed = Math.hypot(ex, ez) || 1;
+      dsp = Math.min(7.5, 2 + dist * 1.4);
+      if (!tryMove(D, (ex / ed) * dsp * dt, (ez / ed) * dsp * dt)) dsp = 0;
+      D.yaw = turn(D.yaw, Math.atan2(-ex, -ez), 1 - Math.exp(-dt * 10));
+    } else D.yaw = turn(D.yaw, Math.atan2(-dx, -dz), 1 - Math.exp(-dt * 3));
+    D.speed = lerp(D.speed, dsp, 1 - Math.exp(-dt * 8));
+    D.y = lerp(D.y, groundAt(D.x, D.z) + 0.03, 1 - Math.exp(-dt * 18));
+    D.hop = Math.max(0, D.hop - dt);
+    const hop = D.hop > 0 ? Math.sin((1 - D.hop / 0.6) * Math.PI) * 0.35 : 0, dm = clamp(D.speed / 4, 0, 1);
+    dog.position.set(D.x, D.y + hop + Math.abs(Math.sin(t * 16)) * 0.06 * dm, D.z);
+    dog.rotation.set(-0.12 * dm, D.yaw, 0);
+    dog.userData.update(t);
+
+    // --- zones, marker, scenery ---
+    checkZones();
+    if (marker.visible) marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12);
+    grounds.update(t);
+
+    // --- third-person camera ---
+    const pc = Math.cos(camPitch), ps = Math.sin(camPitch);
+    const wx = P.x + Math.sin(camYaw) * pc * camDist, wz = P.z + Math.cos(camYaw) * pc * camDist;
+    const wy = Math.max(P.y + 1.3 + ps * camDist, groundAt(wx, wz) + 0.8, 0.9);
+    const blend = Math.min(1, tIn / 2);                                              // eases out of the cinematic camera
+    camera.position.lerp(tmp.set(wx, wy, wz), 1 - Math.exp(-dt * lerp(2.2, 7, blend)));
+    camLook.lerp(tmp.set(P.x, P.y + 1.2, P.z), 1 - Math.exp(-dt * lerp(2.2, 9, blend)));
+    camera.lookAt(camLook);
+    const fov = camera.aspect < 1 ? 64 : 56;
+    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 2)); camera.updateProjectionMatrix(); }
+    return hero.position;
+  }
+
+  return { start, update, suspend, resume, isActive: () => active };
+}
