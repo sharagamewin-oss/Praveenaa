@@ -65,7 +65,7 @@ export function createVillage({ engine, world, config, audio, ui }) {
   // ---------- state ----------
   const P = { x: DOCK.x, z: DOCK.z + 8, y: 0.6, yaw: 0, speed: 0 };
   const D = { x: DOCK.x, z: DOCK.z + 11, y: 0.6, yaw: 0, speed: 0, hop: 0 };
-  let active = false, camYaw = 0, camPitch = 0.28, camDist = coarse ? 8 : 6.5, tIn = 0, stuck = 0, target = null, currentZone = null;
+  let active = false, camYaw = 0, camPitch = 0.28, camDist = coarse ? 8 : 6.5, tIn = 0, stuck = 0, target = null, currentZone = null, entering = false;
   const keys = new Set(), seen = new Set(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), ray = new THREE.Raycaster();
   let jx = 0, jy = 0, joyId = null;
 
@@ -142,13 +142,13 @@ export function createVillage({ engine, world, config, audio, ui }) {
     if (z && !seen.has(z)) { seen.add(z); ui.toast(msgs[z], 5500); audio.sparkle(); hearts(dog, 5); D.hop = 0.6; }
   }
   function enterCastle() {
+    if (entering) return; entering = true;
     audio.chime(); hearts(hero, 8);
-    ui.toast('The great doors open… (the Museum Hall arrives in Phase 3 ✨)', 5000);
-    window.dispatchEvent(new CustomEvent('praveenaa:enter-castle'));              // Phase 3 listens to this
+    window.dispatchEvent(new CustomEvent('praveenaa:enter-castle'));              // main.js hands over to the museum
   }
-  actBtn.onclick = enterCastle;
+  actBtn.onclick = () => { actBtn.blur(); enterCastle(); };
 
-  // ---------- start + per-frame update ----------
+  // ---------- start / suspend / resume ----------
   function start() {
     if (active) return;
     active = true; group.visible = true; world.girl.visible = false; world.dog.visible = false;   // she steps off the boat
@@ -157,6 +157,20 @@ export function createVillage({ engine, world, config, audio, ui }) {
     engine.scene.fog.density = 0.0022;
     if (coarse) joy.classList.remove('hidden');
     setTimeout(() => ui.toast(coarse ? 'Joystick to walk · drag to look · tap the dog 🐶' : 'WASD to walk · Shift to run · drag to look · click to walk · click the dog 🐶', 6500), 3500);
+  }
+  /** she walks into the castle: stop reacting to input and hide the village controls */
+  function suspend() {
+    active = false; keys.clear(); target = null; marker.visible = false; down = null; jx = jy = 0; joyId = null;
+    joy.classList.add('hidden'); actBtn.classList.add('hidden');
+  }
+  /** she comes back out of the castle gate, looking at the village */
+  function resume() {
+    P.x = 0; P.z = -446.5; P.yaw = Math.PI; P.speed = 0; P.y = groundAt(P.x, P.z) + 0.03;
+    D.x = 2; D.z = -443; D.y = P.y; D.yaw = Math.PI; D.speed = 0;
+    camYaw = Math.PI; camPitch = 0.28; target = null; stuck = 0; currentZone = null; entering = false; tIn = 2;
+    camera.position.set(P.x + Math.sin(camYaw) * camDist * 0.96, P.y + 1.3 + Math.sin(camPitch) * camDist, P.z + Math.cos(camYaw) * camDist * 0.96);
+    camLook.set(P.x, P.y + 1.2, P.z); camera.lookAt(camLook);
+    active = true; if (coarse) joy.classList.remove('hidden');
   }
 
   function update(dt, t) {
@@ -200,36 +214,4 @@ export function createVillage({ engine, world, config, audio, ui }) {
     let dsp = 0;
     if (dist > 14) { D.x = P.x + Math.sin(P.yaw) * 1.6; D.z = P.z + Math.cos(P.yaw) * 1.6; if (blocked(D.x, D.z)) { D.x = P.x; D.z = P.z; } }
     else if (dist > 2.7) {
-      const ex = P.x + Math.sin(P.yaw) * 1.5 - D.x, ez = P.z + Math.cos(P.yaw) * 1.5 - D.z, ed = Math.hypot(ex, ez) || 1;
-      dsp = Math.min(7.5, 2 + dist * 1.4);
-      if (!tryMove(D, (ex / ed) * dsp * dt, (ez / ed) * dsp * dt)) dsp = 0;
-      D.yaw = turn(D.yaw, Math.atan2(-ex, -ez), 1 - Math.exp(-dt * 10));
-    } else D.yaw = turn(D.yaw, Math.atan2(-dx, -dz), 1 - Math.exp(-dt * 3));
-    D.speed = lerp(D.speed, dsp, 1 - Math.exp(-dt * 8));
-    D.y = lerp(D.y, groundAt(D.x, D.z) + 0.03, 1 - Math.exp(-dt * 18));
-    D.hop = Math.max(0, D.hop - dt);
-    const hop = D.hop > 0 ? Math.sin((1 - D.hop / 0.6) * Math.PI) * 0.35 : 0, dm = clamp(D.speed / 4, 0, 1);
-    dog.position.set(D.x, D.y + hop + Math.abs(Math.sin(t * 16)) * 0.06 * dm, D.z);
-    dog.rotation.set(-0.12 * dm, D.yaw, 0);
-    dog.userData.update(t);
-
-    // --- zones, marker, scenery ---
-    checkZones();
-    if (marker.visible) marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12);
-    grounds.update(t);
-
-    // --- third-person camera ---
-    const pc = Math.cos(camPitch), ps = Math.sin(camPitch);
-    const wx = P.x + Math.sin(camYaw) * pc * camDist, wz = P.z + Math.cos(camYaw) * pc * camDist;
-    const wy = Math.max(P.y + 1.3 + ps * camDist, groundAt(wx, wz) + 0.8, 0.9);
-    const blend = Math.min(1, tIn / 2);                                              // eases out of the cinematic camera
-    camera.position.lerp(tmp.set(wx, wy, wz), 1 - Math.exp(-dt * lerp(2.2, 7, blend)));
-    camLook.lerp(tmp.set(P.x, P.y + 1.2, P.z), 1 - Math.exp(-dt * lerp(2.2, 9, blend)));
-    camera.lookAt(camLook);
-    const fov = camera.aspect < 1 ? 64 : 56;
-    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 2)); camera.updateProjectionMatrix(); }
-    return hero.position;
-  }
-
-  return { start, update, isActive: () => active };
-}
+      const ex = P.x + Math.sin(P.yaw) * 1.5 - D.x,
