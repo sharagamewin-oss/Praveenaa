@@ -3,6 +3,7 @@
 //  Edit the text between the quotes. Every placeholder works as-is,
 //  so the site never breaks if you leave something unchanged.
 //  (Please do not paste song lyrics here.)
+//  Tip: for a new line inside normal "quotes" write \n
 // =====================================================================
 export const CONFIG = {
 
@@ -10,7 +11,7 @@ export const CONFIG = {
   herName: "Praveenaa M J",
   nickname: "Praveenaa",
   birthdayDate: "2027-04-01",          // YYYY-MM-DD (counts down to local midnight)
-  fromName: "Your cousin",             // used to sign letters (change me!)
+  fromName: "Your cousin",             // CHANGE ME: how you sign off
 
   // ---------- Her adventurer (colours are hex numbers) ----------
   character: {
@@ -20,12 +21,12 @@ export const CONFIG = {
     trimColor: 0xd9b25a,               // gold
     hairColor: 0x2a1a12,
     skinColor: 0xf0c7a4,
-    hairStyle: "ponytail"              // (ponytail is built in; more styles can be added later)
+    hairStyle: "ponytail"
   },
 
   // ---------- Her little dog ----------
   dog: {
-    name: "Biscuit",                   // give the dog a name she'd love!
+    name: "Biscuit",                   // CHANGE ME: a name she'd love
     color: 0xd6a263,
     bellyColor: 0xf3e3c5,
     earColor: 0x9b6a35,
@@ -36,21 +37,35 @@ export const CONFIG = {
   cinematic: {
     title: "A special adventure awaits you...",
     duration: 72,                      // seconds of boat journey
-    startMode: "dock",                 // "dock" = music starts when she presses the dock button
-                                       // "begin" = shows a "Begin" button first so music plays during the boat ride
+    startMode: "dock",                 // "dock" = music starts at the dock button
+                                       // "begin" = a "Begin" button first, so music plays during the boat ride
     beginButton: "Begin the adventure",
-    skipVisibleFirstTime: false,       // true = show the Skip button even on the very first play
+    skipVisibleFirstTime: false,
     dockWelcome: "Welcome, Princess Praveenaa",
     enterButton: "Step Into My Magical World",
     aprilLine: "No fooling. This surprise is real!",
     afterEnterText: "Your adventure begins…",
-    subtitles: [                       // t = start second, d = how long it stays
+    subtitles: [
       { t: 10, d: 6, text: "Welcome, Princess Praveenaa" },
       { t: 20, d: 7, text: "Tonight, the stars gathered to celebrate someone extraordinary…" },
       { t: 32, d: 6, text: "Look closely… the castle has been waiting for you." },
       { t: 44, d: 6, text: "Even the lanterns came out to light your way." },
       { t: 56, d: 9, text: "Are you ready to discover your birthday surprises?" }
     ]
+  },
+
+  // ---------- Village (snowy courtyard) messages (optional) ----------
+  village: {
+    fountainText: "A frozen fountain, sparkling under the moon… even the water stopped to look at you, Praveenaa.",
+    dogParkText: "Welcome to the dog park! Your little friend has been dreaming about this corner.",
+    gateText: "The great doors are glowing… something wonderful waits inside."
+  },
+
+  // ---------- Museum (optional) ----------
+  museum: {
+    brightness: 1,                     // 0.7 = darker, 1.4 = brighter (interior light)
+    welcomeText: "Welcome to your Magical Birthday Museum, Praveenaa ✨ Seven doors, seven surprises…",
+    galleryHint: "Tap or click any frame to look closer ✨"
   },
 
   // ---------- Letters & messages ----------
@@ -71,11 +86,12 @@ Your cousin`,
 
   giftMessage: "Your real gift is on its way! Send me your Amazon link 🎁",
 
+  // First 3 appear as subtitles while sailing. The LAST one is the message inside the island chest.
   voyageMessages: [
     "The lake remembers every wish ever made on it…",
     "Look: the lotus flowers are glowing just for you.",
     "A little further, Praveenaa… the island is waiting.",
-    "Here is my special birthday message for you. (Edit me!)"
+    "Here is my special birthday message for you, Praveenaa. (Edit me! Write something from the heart.)"
   ],
 
   // ---------- Memory Gallery (max ~12). Put JPGs in assets/photos/ ----------
@@ -90,13 +106,28 @@ Your cousin`,
     story: "(Placeholder) Write the story of your favourite memory with Praveenaa here. It will be shown inside the museum."
   },
 
-  // ---------- Music (put your own files in /assets; no lyrics needed) ----------
+  // ---------- Music (your own files in /assets; no lyrics needed) ----------
   musicFile: "assets/music.mp3",
   celebrationMusicFile: "assets/celebration.mp3",
 
+  // ---------- Games & rewards (optional) ----------
+  games: {
+    huntReward: "Inside the chest there is a golden note: \"Hidden treasures always find their way to the one who keeps looking. Happy Birthday, Praveenaa!\"",
+    quizRewards: [
+      { min: 0.9, title: "Legendary Royal Scholar 👑", text: "Wow, Praveenaa! You know yourself better than the castle does!" },
+      { min: 0.6, title: "Wonderful Adventurer ✨",   text: "Beautiful work, Praveenaa! The castle is very impressed." },
+      { min: 0,   title: "Brave Beginner 🌙",         text: "Every great adventurer starts somewhere, Praveenaa! Try again for an even bigger reward." }
+    ]
+  },
+  treasureReward: "Inside the golden chest, resting on light-blue silk, lies a tiny note:\n\n\"The greatest treasures are found by those who keep looking. And you, Praveenaa, are the greatest treasure of all.\n\nHappy Birthday! 💙\"",
+  sleepSeconds: 17,                    // how long "Sleep till night" lasts
+
+  // ---------- Birthday cake (optional) ----------
+  cake: { plaque: "Happy Birthday", topper: "20" },
+
   // ---------- Quiz ----------
   quizSettings: { questionsPerRound: 10, pointsPerCorrect: 10 },
-  // answer = index (0-3) of the correct option
+  // answer = index (0-3) of the correct option. The game reshuffles the options every time.
   quizQuestions: [
     { q: "Which magical world is Praveenaa's all-time favourite?",
       options: ["The Harry Potter world", "A planet made of broccoli", "The Land of Endless Mondays", "A city with no chocolate"], answer: 0 },
@@ -133,7 +164,7 @@ Your cousin`,
     { q: "Which word describes her personality best?",
       options: ["Adventurous", "Afraid of every door", "Allergic to fun", "Professional worrier of clouds"], answer: 0 },
 
-    // ---- Placeholders about YOUR memories with her (replace these!) ----
+    // ---- CHANGE THESE: questions about YOUR memories with her ----
     { q: "(Edit me) Where did we go on our first trip together?",
       options: ["Option A (the right one)", "Option B", "Option C", "Option D"], answer: 0 },
     { q: "(Edit me) What did we always laugh about?",
